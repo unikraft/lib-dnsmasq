@@ -1,0 +1,44 @@
+--- a/src/netlink.c
++++ b/src/netlink.c
+@@ -101,6 +101,14 @@
+   struct sockaddr_nl nladdr;
+   ssize_t rc;
+ 
++  /* Grow the buffer once to a size that fits  reply from  NETLINK_ROUTE driver (it delivers one message per recvmsg). */
++  if (iov.iov_len < 8192 && !expand_buf(&iov, 8192))
++    {
++      errno = ENOMEM;
++      return -1;
++    }
++
+   while (1)
+     {
+       msg.msg_control = NULL;
+@@ -111,24 +119,11 @@
+       msg.msg_iovlen = 1;
+       msg.msg_flags = 0;
+       
+-      while ((rc = recvmsg(daemon->netlinkfd, &msg, flags | MSG_PEEK | MSG_TRUNC)) == -1 &&
+-	     errno == EINTR);
+-      
+-      /* make buffer big enough */
+-      if (rc != -1 && (msg.msg_flags & MSG_TRUNC))
+-	{
+-	  
+-	  if ((size_t)rc == iov.iov_len)
+-	    {
+-	      if (expand_buf(&iov, rc + 100))
+-		continue;
+-	    }
+-	  else
+-	    expand_buf(&iov, rc);
+-	}
+-
+-      msg.msg_flags = 0;
++      /* Unikraft: posix-netlink's recvmsg ignores flags, so the stock
++	 MSG_PEEK | MSG_TRUNC sizing pass would consume (and lose) a queued
++	 message and the subsequent "real" read would block forever once the
++	 NLMSG_DONE has been eaten by a peek. The buffer is pre-grown below,
++	 so read each message directly instead. */
+       while ((rc = recvmsg(daemon->netlinkfd, &msg, flags)) == -1 && errno == EINTR);
+
