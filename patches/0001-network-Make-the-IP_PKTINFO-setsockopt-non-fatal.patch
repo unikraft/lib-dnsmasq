@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tushar Verma <tusharVermaiota@proton.me>
+Date: Sun, 27 Dec 2026 03:27:16 +0530
+Subject: [PATCH] network: Make the IP_PKTINFO setsockopt non-fatal
+
+lwIP does not support IP_PKTINFO, so setting it fails and dnsmasq gives
+up on creating its listening sockets. Ignore the failure.
+
+Signed-off-by: Tushar Verma <tusharVermaiota@proton.me>
+---
+ src/network.c | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/src/network.c b/src/network.c
+index 9015b34..f1466ad 100644
+--- a/src/network.c
++++ b/src/network.c
+@@ -966,8 +966,8 @@ static int make_sock(union mysockaddr *addr, int type, int dienow)
+       if (!option_bool(OPT_NOWILD))
+ 	{
+ #if defined(HAVE_LINUX_NETWORK) 
+-	  if (setsockopt(fd, IPPROTO_IP, IP_PKTINFO, &opt, sizeof(opt)) == -1)
+-	    goto err;
++	  /* lwIP: IP_PKTINFO not supported, ignore failure */
++	  setsockopt(fd, IPPROTO_IP, IP_PKTINFO, &opt, sizeof(opt));
+ #elif defined(IP_RECVDSTADDR) && defined(IP_RECVIF)
+ 	  if (setsockopt(fd, IPPROTO_IP, IP_RECVDSTADDR, &opt, sizeof(opt)) == -1 ||
+ 	      setsockopt(fd, IPPROTO_IP, IP_RECVIF, &opt, sizeof(opt)) == -1)
+@@ -975,8 +975,9 @@ static int make_sock(union mysockaddr *addr, int type, int dienow)
+ #endif
+ 	}
+     }
+-  else if (!set_ipv6pktinfo(fd))
+-    goto err;
++  else {
++    set_ipv6pktinfo(fd); /* Unikraft/lwIP: may fail, ignore */
++  }
+   
+   return fd;
+ }
