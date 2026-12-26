@@ -1,0 +1,32 @@
+menuconfig LIBDNSMASQ
+	bool "dnsmasq - DNS forwarder and caching server"
+	default n
+	imply LIBMUSL
+	imply LIBLWIP
+	select LIBPOSIX_SOCKET
+	select LIBPOSIX_EVENT
+	select LIBPOSIX_USER
+	select LIBPOSIX_PROCESS
+	select LIBPOSIX_SYSINFO
+	select LIBPOSIX_NETLINK
+
+if LIBDNSMASQ
+
+config LIBDNSMASQ_MAIN_FUNCTION
+	bool "Provide main function"
+	default n
+	help
+	  Provide a main() that runs dnsmasq. Leave this off if the
+	  application has its own main(); it can call dnsmasq_main() instead.
+
+config LIBDNSMASQ_DNSSEC
+	bool "DNSSEC validation"
+	default y
+	select LIBNETTLE
+	select LIBNETTLE_HOGWEED
+	help
+	  Validate DNSSEC signatures on forwarded answers. Pulls in Nettle's
+	  public-key crypto (libhogweed + mini-gmp). Requires a trust anchor
+	  (the root ds record) via 'trust-anchor=' and 'dnssec' in dnsmasq.conf.
+
+endif

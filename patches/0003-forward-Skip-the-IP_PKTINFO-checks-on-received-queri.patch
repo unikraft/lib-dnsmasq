@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tushar Verma <tusharVermaiota@proton.me>
+Date: Sun, 27 Dec 2026 03:27:16 +0530
+Subject: [PATCH] forward: Skip the IP_PKTINFO checks on received queries
+
+lwIP does not report the destination address and the interface of a
+received packet. dnsmasq drops queries without this information, so skip
+the checks. dnsmasq then cannot tell on which interface a query arrived.
+
+Signed-off-by: Tushar Verma <tusharVermaiota@proton.me>
+---
+ src/forward.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/forward.c b/src/forward.c
+index f2474a8..da0bc36 100644
+--- a/src/forward.c
++++ b/src/forward.c
+@@ -1624,7 +1624,8 @@ void receive_query(struct listener *listen, time_t now)
+   } control_u;
+   int family = listen->addr.sa.sa_family;
+    /* Can always get recvd interface for IPv6 */
+-  int check_dst = !option_bool(OPT_NOWILD) || family == AF_INET6;
++  /* lwIP  IP_PKTINFO not available, skip all pktinfo checks */
++  int check_dst = 0;
+   
+   /* packet buffer overwritten */
+   daemon->srv_save = NULL;

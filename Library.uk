@@ -1,0 +1,5 @@
+name        := "dnsmasq"
+description := "A lightweight DNS forwarder and caching server (DNS-only mode for Unikraft)."
+homepage    := "https://thekelleys.org.uk/dnsmasq/doc.html"
+version     := 2.93 sha256:cc967771abdafeb43d10db18932d6b59fd4bed2c69c22acf8cb96aff6920d55f https://thekelleys.org.uk/dnsmasq/dnsmasq-2.93.tar.gz
+license     := "GPL-2.0-only OR GPL-3.0-only"
